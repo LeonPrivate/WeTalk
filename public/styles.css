@@ -6,9 +6,9 @@
 [hidden]{display:none!important}
 .read-mark{letter-spacing:normal!important;white-space:nowrap}
 .avatar img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
-.attach-button{border:0;background:transparent;color:#72809a;width:34px;height:38px;border-radius:9px;font-size:20px;flex:none}.attach-button:hover{background:#edf1fa;color:#5278f5}
-.image-bubble{padding:0!important;background:transparent!important;box-shadow:none!important;overflow:hidden;border-radius:12px!important}
-.image-link{display:block;line-height:0;max-width:100%}.message-image{display:block;max-width:min(360px,100%);max-height:440px;width:auto;height:auto;object-fit:contain;border-radius:12px}
+
+
+
 .auth-links{display:flex;justify-content:space-between;gap:10px;margin:3px 0 12px}
 .profile-dialog{border:0;background:transparent;padding:0;width:min(470px,calc(100% - 24px));max-width:none;max-height:calc(100vh - 24px);overflow:visible}
 .profile-dialog::backdrop{background:#18233b70;backdrop-filter:blur(5px)}

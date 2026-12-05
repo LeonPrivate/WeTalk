@@ -194,7 +194,7 @@ async function api(request, env) {
       CASE WHEN c.user_a = ? THEN ub.name ELSE ua.name END AS peerName,
       CASE WHEN c.user_a = ? THEN ub.avatar_data ELSE ua.avatar_data END AS peerAvatar,
       (SELECT n.note FROM contact_notes n WHERE n.owner_id=? AND n.contact_id=CASE WHEN c.user_a=? THEN ub.id ELSE ua.id END) AS peerNote,
-      (SELECT CASE WHEN m.deleted_at IS NOT NULL THEN '消息已删除' WHEN m.image_key IS NOT NULL THEN '[图片]' ELSE m.body END FROM messages m WHERE m.conversation_id=c.id ORDER BY m.created_at DESC LIMIT 1) AS lastBody,
+      (SELECT CASE WHEN m.deleted_at IS NOT NULL THEN '消息已删除' ELSE m.body END FROM messages m WHERE m.conversation_id=c.id ORDER BY m.created_at DESC LIMIT 1) AS lastBody,
       (SELECT m.created_at FROM messages m WHERE m.conversation_id=c.id ORDER BY m.created_at DESC LIMIT 1) AS lastAt,
       (SELECT COUNT(*) FROM messages m LEFT JOIN message_user_state s ON s.message_id=m.id AND s.user_id=? WHERE m.conversation_id=c.id AND m.sender_id != ? AND m.deleted_at IS NULL AND COALESCE(s.deleted_for_self,0)=0 AND s.read_at IS NULL) AS unread
       FROM conversations c JOIN users ua ON ua.id=c.user_a JOIN users ub ON ub.id=c.user_b
@@ -219,17 +219,7 @@ async function api(request, env) {
     await pushUserEvent(env,target.id,{type:'conversation.updated',conversationId:conversation.id});
     return json({ conversationId: conversation.id });
   }
-  const imageMatch = path.match(/^\/api\/messages\/([^/]+)\/image$/);
-  if (imageMatch && request.method === 'GET') {
-    const message = await env.DB.prepare('SELECT id,conversation_id AS conversationId,image_key AS imageKey,deleted_at AS deletedAt FROM messages WHERE id=?').bind(decodeURIComponent(imageMatch[1])).first();
-    if (!message || !message.imageKey || message.deletedAt || !(await memberConversation(env,message.conversationId,user.id))) return fail('图片不存在',404);
-    const state = await env.DB.prepare('SELECT deleted_for_self AS deletedForSelf FROM message_user_state WHERE message_id=? AND user_id=?').bind(message.id,user.id).first();
-    if (state?.deletedForSelf) return fail('图片不存在',404);
-    const object = await env.IMAGES.get(message.imageKey);
-    if (!object) return fail('图片不存在',404);
-    return new Response(object.body,{headers:{'content-type':object.httpMetadata?.contentType || 'application/octet-stream','cache-control':'private, max-age=300','x-content-type-options':'nosniff'}});
-  }
-  const convMatch = path.match(/^\/api\/conversations\/([^/]+)(?:\/(messages|read|hide|ws|images))?$/);
+  const convMatch = path.match(/^\/api\/conversations\/([^/]+)(?:\/(messages|read|hide|ws))?$/);
   if (convMatch) {
     const conversationId = decodeURIComponent(convMatch[1]), action = convMatch[2];
     const conversation = await memberConversation(env, conversationId, user.id);
@@ -251,33 +241,10 @@ async function api(request, env) {
     }
     if (action === 'messages' && request.method === 'GET') {
       const rows = await env.DB.prepare(`SELECT m.id,m.sender_id AS senderId,m.body AS body,m.created_at AS createdAt,m.deleted_at AS deletedAt,
-        CASE WHEN m.image_key IS NOT NULL AND m.deleted_at IS NULL THEN '/api/messages/' || m.id || '/image' ELSE NULL END AS imageUrl,
         CASE WHEN EXISTS(SELECT 1 FROM message_user_state sr WHERE sr.message_id=m.id AND sr.user_id=? AND sr.read_at IS NOT NULL) THEN 1 ELSE 0 END AS isRead,
         COALESCE((SELECT deleted_for_self FROM message_user_state sd WHERE sd.message_id=m.id AND sd.user_id=?),0) AS deletedForSelf
         FROM messages m WHERE m.conversation_id=? AND COALESCE((SELECT deleted_for_self FROM message_user_state sx WHERE sx.message_id=m.id AND sx.user_id=?),0)=0 ORDER BY m.created_at ASC LIMIT 500`).bind(otherId(conversation,user.id),user.id,conversationId,user.id).all();
       return json({ messages: rows.results || [] });
-    }
-    if (action === 'images' && request.method === 'POST') {
-      if (!env.IMAGES) return fail('图片存储尚未配置',503);
-      let form;
-      try { form = await request.formData(); } catch { return fail('图片数据无效'); }
-      const file = form.get('image');
-      if (!(file instanceof File) || !file.size || file.size > 8 * 1024 * 1024) return fail('图片大小须为 1 字节至 8 MB');
-      const mimeExt = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}, extension = mimeExt[file.type];
-      if (!extension) return fail('仅支持 JPG、PNG 或 WebP 图片');
-      const bytes = new Uint8Array(await file.slice(0,12).arrayBuffer());
-      const valid = extension === 'jpg' ? bytes[0]===0xff && bytes[1]===0xd8 && bytes[2]===0xff : extension === 'png' ? [137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v) : String.fromCharCode(...bytes.slice(0,4))==='RIFF' && String.fromCharCode(...bytes.slice(8,12))==='WEBP';
-      if (!valid) return fail('图片格式与文件内容不匹配');
-      const id = uid('m_'), createdAt = now(), imageKey = `${conversationId}/${id}.${extension}`, recipientId = otherId(conversation,user.id);
-      await env.IMAGES.put(imageKey,file.stream(),{httpMetadata:{contentType:file.type,cacheControl:'private, max-age=300'}});
-      try {
-        await env.DB.prepare('DELETE FROM conversation_hides WHERE conversation_id=? AND user_id=?').bind(conversationId,recipientId).run();
-        await env.DB.prepare('INSERT INTO messages(id,conversation_id,sender_id,body,created_at,image_key) VALUES(?,?,?,?,?,?)').bind(id,conversationId,user.id,'',createdAt,imageKey).run();
-      } catch (error) { await env.IMAGES.delete(imageKey); throw error; }
-      const message = {id,conversationId,senderId:user.id,text:'',createdAt,imageUrl:`/api/messages/${id}/image`};
-      await pushEvent(env,conversationId,{type:'message',message});
-      await pushUserEvent(env,recipientId,{type:'message',conversationId});
-      return json({message});
     }
     if (action === 'messages' && request.method === 'POST') {
       const body = await readJson(request), text = String(body?.text || '').trim();
@@ -295,12 +262,11 @@ async function api(request, env) {
   const deleteMatch = path.match(/^\/api\/messages\/([^/]+)\/delete$/);
   if (deleteMatch && request.method === 'POST') {
     const messageId = decodeURIComponent(deleteMatch[1]), body = await readJson(request);
-    const message = await env.DB.prepare('SELECT id,conversation_id AS conversationId,sender_id AS senderId,image_key AS imageKey FROM messages WHERE id=?').bind(messageId).first();
+    const message = await env.DB.prepare('SELECT id,conversation_id AS conversationId,sender_id AS senderId FROM messages WHERE id=?').bind(messageId).first();
     if (!message || !(await memberConversation(env,message.conversationId,user.id))) return fail('消息不存在',404);
     if (body?.scope === 'everyone') {
       if (message.senderId !== user.id) return fail('只能删除自己发送的消息',403);
       await env.DB.prepare('UPDATE messages SET deleted_at=? WHERE id=?').bind(now(),messageId).run();
-      if (message.imageKey && env.IMAGES) await env.IMAGES.delete(message.imageKey);
     } else {
       await env.DB.prepare('INSERT INTO message_user_state(message_id,user_id,deleted_for_self) VALUES(?,?,1) ON CONFLICT(message_id,user_id) DO UPDATE SET deleted_for_self=1').bind(messageId,user.id).run();
     }

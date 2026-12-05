@@ -12,7 +12,7 @@
   }
   async function api(path, options = {}) {
     const headers={...(options.headers||{})};
-    if(!(options.body instanceof FormData)) headers['content-type'] ||= 'application/json';
+    headers['content-type'] ||= 'application/json';
     const response = await fetch(path,{credentials:'same-origin',...options,headers});
     const data = await response.json().catch(()=>({}));
     if (!response.ok) throw new Error(data.error || `请求失败 (${response.status})`);
@@ -132,14 +132,14 @@
   }
   function renderChat(c) {
     const peer = displayName(c);
-    return `<header class="chat-header">${avatarMarkup(peer,c.peerAvatar,'green')}<div class="header-copy"><div class="header-name">${escapeHtml(peer)}</div><div class="header-status">● ID · ${escapeHtml(c.peerPublicId)}</div></div><div class="header-actions"><button class="small-action" id="edit-note">备注</button><button class="small-action" id="copy-id" data-id="${escapeHtml(c.peerPublicId)}">复制 ID</button><button class="small-action" id="clear-chat">清除</button></div></header><div class="messages" id="messages"><div class="day-divider">聊天记录</div>${messages.length?messages.map(messageMarkup).join(''):`<div class="empty-state"><div class="empty-illustration">✦</div><div class="empty-title">和 ${escapeHtml(peer)} 打个招呼</div><div class="empty-copy">消息会实时送达，离线后也能查看。</div></div>`}</div><div class="composer-wrap"><form class="composer" id="composer"><button class="attach-button" type="button" id="attach-image" aria-label="发送图片" title="发送图片">▧</button><input id="image-input" type="file" accept="image/jpeg,image/png,image/webp" hidden /><textarea id="message-input" rows="1" maxlength="2000" placeholder="输入消息…"></textarea><button class="send-button" aria-label="发送">➤</button></form><div class="composer-hint">Enter 发送 · Shift + Enter 换行 · 图片最大 8 MB</div></div>`;
+    return `<header class="chat-header">${avatarMarkup(peer,c.peerAvatar,'green')}<div class="header-copy"><div class="header-name">${escapeHtml(peer)}</div><div class="header-status">● ID · ${escapeHtml(c.peerPublicId)}</div></div><div class="header-actions"><button class="small-action" id="edit-note">备注</button><button class="small-action" id="copy-id" data-id="${escapeHtml(c.peerPublicId)}">复制 ID</button><button class="small-action" id="clear-chat">清除</button></div></header><div class="messages" id="messages"><div class="day-divider">聊天记录</div>${messages.length?messages.map(messageMarkup).join(''):`<div class="empty-state"><div class="empty-illustration">✦</div><div class="empty-title">和 ${escapeHtml(peer)} 打个招呼</div><div class="empty-copy">消息会实时送达，离线后也能查看。</div></div>`}</div><div class="composer-wrap"><form class="composer" id="composer"><textarea id="message-input" rows="1" maxlength="2000" placeholder="输入消息…"></textarea><button class="send-button" aria-label="发送">➤</button></form><div class="composer-hint">Enter 发送 · Shift + Enter 换行</div></div>`;
   }
   function messageMarkup(m) {
     const mine = m.senderId === currentUser.id;
     const removed = Boolean(m.deletedAt);
     const peer = active();
-    const content=removed?'此消息已被删除':m.imageUrl?`<a class="image-link" href="${escapeHtml(m.imageUrl)}" target="_blank" rel="noopener"><img class="message-image" src="${escapeHtml(m.imageUrl)}" alt="聊天图片" loading="lazy" /></a>`:escapeHtml(m.body);
-    return `<div class="message-row ${mine?'mine':''}">${mine?'':`<div class="message-avatar">${peer?.peerAvatar?`<img src="${escapeHtml(peer.peerAvatar)}" alt="" />`:escapeHtml(displayName(peer).slice(0,1))}</div>`}<div class="bubble-wrap"><div class="bubble ${removed?'deleted-bubble':''} ${m.imageUrl&&!removed?'image-bubble':''}">${content}</div><div class="message-meta"><span>${timeLabel(m.createdAt)}</span>${mine&&!removed?`<span class="${m.isRead?'read-mark':''}">${m.isRead?'✓✓ 已读':'✓ 已发送'}</span><button class="text-button delete-message" data-message="${escapeHtml(m.id)}">删除</button>`:''}</div></div></div>`;
+    const content=removed?'此消息已被删除':escapeHtml(m.body);
+    return `<div class="message-row ${mine?'mine':''}">${mine?'':`<div class="message-avatar">${peer?.peerAvatar?`<img src="${escapeHtml(peer.peerAvatar)}" alt="" />`:escapeHtml(displayName(peer).slice(0,1))}</div>`}<div class="bubble-wrap"><div class="bubble ${removed?'deleted-bubble':''}">${content}</div><div class="message-meta"><span>${timeLabel(m.createdAt)}</span>${mine&&!removed?`<span class="${m.isRead?'read-mark':''}">${m.isRead?'✓✓ 已读':'✓ 已发送'}</span><button class="text-button delete-message" data-message="${escapeHtml(m.id)}">删除</button>`:''}</div></div></div>`;
   }
   function bindEvents() {
     document.querySelectorAll('[data-conversation]').forEach(b=>b.onclick=()=>selectConversation(b.dataset.conversation));
@@ -150,8 +150,6 @@
     document.querySelector('#edit-note')?.addEventListener('click',editContactNote);
     document.querySelector('#copy-id')?.addEventListener('click',async e=>{try{await navigator.clipboard.writeText(e.currentTarget.dataset.id);toast('用户 ID 已复制')}catch{toast(e.currentTarget.dataset.id)}});
     document.querySelector('#composer')?.addEventListener('submit',sendMessage);
-    document.querySelector('#attach-image')?.addEventListener('click',()=>document.querySelector('#image-input').click());
-    document.querySelector('#image-input')?.addEventListener('change',sendImage);
     document.querySelector('#message-input')?.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();document.querySelector('#composer').requestSubmit()}});
     document.querySelectorAll('.delete-message').forEach(b=>b.onclick=()=>deleteMessage(b.dataset.message));
     document.querySelector('#clear-chat')?.addEventListener('click',hideConversation);
@@ -162,16 +160,6 @@
     event.preventDefault(); const input=document.querySelector('#message-input'), text=input.value.trim(); if(!text||!activeConversation)return;
     try { await api(`/api/conversations/${encodeURIComponent(activeConversation)}/messages`,{method:'POST',body:JSON.stringify({text})}); await refreshActive(); document.querySelector('#message-input')?.focus(); }
     catch(error){toast(error.message)}
-  }
-  async function sendImage(event) {
-    const input=event.currentTarget,file=input.files?.[0];if(!file||!activeConversation)return;
-    try{
-      if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('请选择 JPG、PNG 或 WebP 图片');
-      if(file.size>8*1024*1024)throw new Error('图片不能超过 8 MB');
-      const form=new FormData();form.append('image',file,file.name);
-      await api(`/api/conversations/${encodeURIComponent(activeConversation)}/images`,{method:'POST',body:form});
-      await refreshActive();toast('图片已发送');
-    }catch(error){toast(error.message)}finally{input.value=''}
   }
   async function deleteMessage(messageId) {
     const both=confirm('确定为双方删除这条消息？\n选择“取消”则只从自己的记录中删除。');
