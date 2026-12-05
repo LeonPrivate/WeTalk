@@ -12,14 +12,15 @@ function validPassword(password) { return typeof password === 'string' && passwo
 async function hashPassword(password) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const key = await crypto.subtle.importKey('raw',encoder.encode(password),'PBKDF2',false,['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:210000,hash:'SHA-256'},key,256);
-  return `pbkdf2$210000$${b64url(salt)}$${b64url(bits)}`;
+  const iterations = 100000;
+  const bits = await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations,hash:'SHA-256'},key,256);
+  return `pbkdf2$${iterations}$${b64url(salt)}$${b64url(bits)}`;
 }
 async function verifyPassword(password, stored) {
   if (!stored) return false;
   const [scheme, iterationsText, saltText, hashText] = stored.split('$');
   const iterations = Number(iterationsText);
-  if (scheme !== 'pbkdf2' || !Number.isInteger(iterations) || iterations < 100000 || iterations > 1000000 || !saltText || !hashText) return false;
+  if (scheme !== 'pbkdf2' || iterations !== 100000 || !saltText || !hashText) return false;
   const key = await crypto.subtle.importKey('raw',encoder.encode(password),'PBKDF2',false,['deriveBits']);
   const bits = await crypto.subtle.deriveBits({name:'PBKDF2',salt:decode64url(saltText),iterations,hash:'SHA-256'},key,256);
   return b64url(bits) === hashText;
