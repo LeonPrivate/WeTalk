@@ -1,0 +1,12 @@
+{
+  "name": "weiliaomvp",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler dev --var APP_ENV:development",
+    "db:create": "wrangler d1 create weiliaomvp",
+    "db:migrate:local": "wrangler d1 migrations apply weiliaomvp --local",
+    "db:migrate:remote": "wrangler d1 migrations apply weiliaomvp --remote",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": { "wrangler": "^4.50.0" }
+}

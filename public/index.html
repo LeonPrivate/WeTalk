@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f5f7fb" />
+  <meta name="description" content="微聊 · WeTalk。简单 易用 安全。Simple, easy and secure" />
+  <title>微聊 · WeTalk</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main id="app" class="app-shell"></main>
+  <dialog id="auth-dialog" class="auth-dialog">
+    <form id="auth-form" method="dialog" class="auth-card">
+      <button type="button" class="close-button" aria-label="关闭" data-close>×</button>
+      <div class="brand-mark large">微</div>
+      <p class="eyebrow">简单 易用 安全 · Simple, easy and secure</p>
+      <h1 id="auth-title">欢迎来到微聊</h1>
+      <p id="auth-subtitle" class="muted">使用邮箱创建账号，开始聊天。</p>
+      <label id="auth-name-row">昵称<input name="name" placeholder="你的昵称" autocomplete="nickname" /></label>
+      <label>邮箱<input name="email" type="email" placeholder="name@example.com" required autocomplete="email" /></label>
+      <label id="auth-code-row">邮箱验证码<div class="code-row"><input name="code" inputmode="numeric" maxlength="6" placeholder="6 位验证码" /><button type="button" id="send-code" class="text-button">获取验证码</button></div></label>
+      <label id="auth-password-row">密码<input name="password" type="password" placeholder="至少 8 位" autocomplete="new-password" /></label>
+      <label id="auth-confirm-row">确认密码<input name="confirmPassword" type="password" placeholder="再次输入密码" autocomplete="new-password" /></label>
+      <p class="demo-note" id="demo-note">本地演示验证码：<strong>123456</strong></p>
+      <div class="auth-links"><button type="button" class="text-button" id="forgot-password">忘记密码？</button><button type="button" class="text-button" id="code-login">用邮箱验证码登录</button></div>
+      <button class="primary-button full" type="submit" id="auth-submit">注册并进入</button>
+      <button type="button" class="text-button switch-auth" id="switch-auth">已有账号？登录</button>
+      <p class="auth-error" id="auth-error" role="alert"></p>
+    </form>
+  </dialog>
+  <dialog id="profile-dialog" class="profile-dialog">
+    <div class="profile-settings-card">
+      <button type="button" class="close-button" id="profile-close" aria-label="关闭">×</button>
+      <h2>个人资料</h2>
+      <p class="muted">管理昵称、头像和密码。</p>
+      <form id="profile-form">
+        <div class="avatar-editor"><div id="avatar-preview" class="avatar-preview">微</div><label class="upload-button">更换头像<input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp" /></label></div>
+        <label>昵称<input name="profileName" maxlength="40" required /></label>
+        <label>用户 ID<input name="publicId" minlength="3" maxlength="20" required /></label>
+        <button class="primary-button full" type="submit">保存资料</button>
+        <p class="auth-error" id="profile-error" role="alert"></p>
+      </form>
+      <section class="password-section">
+        <h3>账号密码</h3>
+        <p class="muted" id="password-help">至少 8 位。忘记密码可通过邮箱验证码重设。</p>
+        <form id="password-form">
+          <label id="current-password-row">当前密码<input name="currentPassword" type="password" autocomplete="current-password" /></label>
+          <label>新密码<input name="newPassword" type="password" minlength="8" maxlength="128" required autocomplete="new-password" /></label>
+          <label>确认新密码<input name="confirmNewPassword" type="password" minlength="8" maxlength="128" required autocomplete="new-password" /></label>
+          <button class="secondary-button full" type="submit" id="password-submit">修改密码</button>
+          <p class="auth-error" id="password-error" role="alert"></p>
+        </form>
+      </section>
+    </div>
+  </dialog>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>

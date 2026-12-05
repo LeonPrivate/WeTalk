@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "weiliaomvp",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-05",
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  "vars": { "APP_ENV": "production", "EMAIL_FROM": "WeTalk <no-reply@example.com>" },
+  "d1_databases": [{ "binding": "DB", "database_name": "weiliaomvp", "database_id": "00000000-0000-4000-8000-000000000001", "migrations_dir": "migrations" }],
+  "r2_buckets": [{ "binding": "IMAGES", "bucket_name": "wetalk-images" }],
+  "durable_objects": { "bindings": [{ "name": "CHAT_ROOMS", "class_name": "ChatRoom" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ChatRoom"] }],
+  "send_email": [{ "name": "EMAIL" }]
+}
