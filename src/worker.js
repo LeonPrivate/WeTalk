@@ -79,10 +79,13 @@ async function api(request, env) {
     if ((intent === 'login' || intent === 'reset') && !user) return fail('这个邮箱还未注册，请先注册', 404);
     const prior = await env.DB.prepare('SELECT last_sent_at FROM verification_codes WHERE email = ?').bind(email).first();
     if (prior && Date.now() - prior.last_sent_at < 60_000) return fail('请稍等一分钟再获取验证码', 429);
-    const code = env.APP_ENV === 'development' ? '123456' : String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
+    const testEmails = String(env.TEST_EMAILS || '').split(',').map(value => value.trim().toLowerCase()).filter(Boolean);
+    const isTestEmail = env.APP_ENV === 'production' && testEmails.includes(email);
+    const code = env.APP_ENV === 'development' || isTestEmail ? '123456' : String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
     const codeHash = await digest(`${email}:${code}:${secret(env)}`);
     await env.DB.prepare(`INSERT INTO verification_codes(email, code_hash, intent, expires_at, attempts, last_sent_at) VALUES(?, ?, ?, ?, 0, ?) ON CONFLICT(email) DO UPDATE SET code_hash=excluded.code_hash, intent=excluded.intent, expires_at=excluded.expires_at, attempts=0, last_sent_at=excluded.last_sent_at`).bind(email, codeHash, intent, Date.now() + 10 * 60_000, Date.now()).run();
     if (env.APP_ENV === 'development') return json({ ok: true, devCode: '123456' });
+    if (isTestEmail) return json({ ok: true, testCode: '123456' });
     if (!env.EMAIL) return fail('邮箱服务尚未配置', 503);
     try {
       await env.EMAIL.send({ from: env.EMAIL_FROM, to: email, subject: '微聊邮箱验证码', text: `你的微聊验证码是 ${code}，10 分钟内有效。` });

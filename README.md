@@ -17,6 +17,8 @@ Cloudflare Workers 全栈网页聊天应用。Workers 同源托管网页和 API�
 
 本地开发模式的邮箱验证码固定为 `123456`，此模式不会验证邮箱所有权。它只用于本机开发，不应部署到公网。
 
+生产环境可通过 `TEST_EMAILS` Worker Secret 配置逗号分隔的专用测试邮箱；这些地址使用固定测试码 `123456`，其他地址仍使用随机验证码邮件。不要将测试邮箱用于存放真实聊天内容，也不要把邮箱列表提交到 Git。
+
 ## 部署到 Cloudflare
 
 1. 创建 Cloudflare D1 数据库：`npx wrangler d1 create weiliaomvp`。

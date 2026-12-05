@@ -226,7 +226,7 @@
     if(!email){error.textContent='请先输入有效邮箱。';return}
     error.textContent='正在发送验证码…';
     const intent=authMode==='login-code'?'login':authMode;
-    try{const result=await api('/api/auth/request-code',{method:'POST',body:JSON.stringify({email,intent})});authEmail=email;error.textContent=result.devCode?`本地开发验证码：${result.devCode}`:'验证码已发送，请检查邮箱。';if(result.devCode){document.querySelector('#demo-note').hidden=false;document.querySelector('#demo-note').innerHTML=`本地演示验证码：<strong>${escapeHtml(result.devCode)}</strong>`}document.querySelector('#send-code').textContent='重新获取'}catch(e){error.textContent=e.message}
+    try{const result=await api('/api/auth/request-code',{method:'POST',body:JSON.stringify({email,intent})});authEmail=email;const visibleCode=result.devCode||result.testCode;error.textContent=visibleCode?`测试验证码：${visibleCode}`:'验证码已发送，请检查邮箱。';if(visibleCode){document.querySelector('#demo-note').hidden=false;document.querySelector('#demo-note').innerHTML=`测试验证码：<strong>${escapeHtml(visibleCode)}</strong>`}document.querySelector('#send-code').textContent='重新获取'}catch(e){error.textContent=e.message}
   };
   document.querySelector('#switch-auth').addEventListener('click',()=>{document.querySelector('#auth-error').textContent=''});
   document.querySelector('#auth-form').addEventListener('submit',async e=>{
