@@ -26,7 +26,7 @@
     authMode = mode;
     const codeMode = ['signup','login-code','reset'].includes(mode);
     document.querySelector('#auth-title').textContent = ({signup:'欢迎来到微聊',login:'欢迎回来', 'login-code':'邮箱验证码登录',reset:'重设密码'})[mode];
-    document.querySelector('#auth-subtitle').textContent = ({signup:'简单 易用 安全 · Simple, easy and secure',login:'微聊 · WeTalk', 'login-code':'通过已验证邮箱登录。',reset:'验证邮箱后设置新密码。'})[mode];
+    document.querySelector('#auth-subtitle').textContent = ({signup:'使用邮箱创建账号，开始聊天。',login:'微聊 · WeTalk', 'login-code':'通过已验证邮箱登录。',reset:'验证邮箱后设置新密码。'})[mode];
     document.querySelector('#auth-name-row').hidden = mode !== 'signup';
     document.querySelector('#auth-code-row').hidden = !codeMode;
     document.querySelector('#auth-password-row').hidden = mode === 'login-code';
