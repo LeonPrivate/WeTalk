@@ -316,6 +316,8 @@ export default {
       if (url.pathname.startsWith('/api/')) return await api(request,env);
       return env.ASSETS.fetch(request);
     } catch (error) {
+      const path = new URL(request.url).pathname;
+      console.error(`Unhandled Worker error on ${path}:`, error instanceof Error ? error.message : String(error));
       return json({error: env.APP_ENV === 'development' ? (error.stack || error.message) : '服务暂时不可用'},500);
     }
   }
